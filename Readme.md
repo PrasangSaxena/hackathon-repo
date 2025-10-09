@@ -1,8 +1,7 @@
 # Manipal Hackathon 2025: [Project Name]
 
-> **Note:** This is a template. Please edit all sections marked with `<...>` and fill in your project's specific details before submission.
 
-**Team Name:** `<Insert Team Name>`
+**Team Name:** `SafAIsathi`
 
 **Problem Statement:** `<Briefly State the Problem Statement Title/ID>`
 
@@ -10,8 +9,10 @@
 
 ## Introduction
 
-Provide a clear and concise overview of your problem statement and proposed solution. Explain the "what," "why," and "how" of your project in under 150 words. What problem are you solving? Why is it important? How does your solution address it?
-
+The construction industry generates massive waste as surplus materials are often discarded despite being reusable. This leads to increased landfill waste, higher carbon emissions, and loss of valuable resources.
+CarbonLoop aims to solve this by creating a digital marketplace where construction sites can buy and sell surplus materials instead of disposing of them. Sellers upload details and images of leftover materials, while buyers can search by location and material type.
+An integrated AI system (powered by Google Gemini) analyzes the image and manufacture date to classify material quality (Good/Moderate/Poor) and estimates carbon savings achieved through reuse.
+This ensures transparency, encourages sustainable practices, and supports India’s circular economy goals by transforming waste into a resource and reducing overall construction-related emissions.
 ---
 
 ## Access & Live Demo

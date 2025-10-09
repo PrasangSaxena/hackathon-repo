@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafaiSaathi Edge Function Tester</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #10b981;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #6b7280;
+            margin-bottom: 30px;
+        }
+        .endpoint-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border-left: 4px solid #10b981;
+        }
+        .endpoint-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #1f2937;
+        }
+        .endpoint-url {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #6b7280;
+            background: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            overflow-x: auto;
+        }
+        button {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #059669;
+        }
+        button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .result.success {
+            background: #d1fae5;
+            border: 1px solid #10b981;
+            color: #065f46;
+        }
+        .result.error {
+            background: #fee2e2;
+            border: 1px solid #ef4444;
+            color: #991b1b;
+        }
+        .result.loading {
+            background: #dbeafe;
+            border: 1px solid #3b82f6;
+            color: #1e40af;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        .status-badge.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .status-badge.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .info-box {
+            background: #eff6ff;
+            border-left: 4px solid #3b82f6;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .info-box h3 {
+            margin: 0 0 10px 0;
+            color: #1e40af;
+            font-size: 16px;
+        }
+        .info-box p {
+            margin: 5px 0;
+            color: #1e3a8a;
+            font-size: 14px;
+        }
+        .summary {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .summary-card {
+            flex: 1;
+            background: #f9fafb;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .summary-card h3 {
+            margin: 0 0 10px 0;
+            color: #6b7280;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .summary-card .number {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1f2937;
+        }
+        .summary-card.success .number {
+            color: #10b981;
+        }
+        .summary-card.error .number {
+            color: #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 SafaiSaathi Edge Function Tester</h1>
+        <p class="subtitle">Test your Supabase Edge Function deployment and troubleshoot 403 errors</p>
+
+        <div class="info-box">
+            <h3>📋 Testing Information</h3>
+            <p><strong>Project ID:</strong> deeeyavryyjcokwkialq</p>
+            <p><strong>Function Name:</strong> server</p>
+            <p><strong>Base URL:</strong> https://deeeyavryyjcokwkialq.supabase.co/functions/v1/make-server-b9b02172</p>
+            <p><strong>Purpose:</strong> Verify edge function is deployed and responding correctly</p>
+        </div>
+
+        <div class="summary">
+            <div class="summary-card">
+                <h3>Total Tests</h3>
+                <div class="number" id="total-tests">0</div>
+            </div>
+            <div class="summary-card success">
+                <h3>Passed</h3>
+                <div class="number" id="passed-tests">0</div>
+            </div>
+            <div class="summary-card error">
+                <h3>Failed</h3>
+                <div class="number" id="failed-tests">0</div>
+            </div>
+        </div>
+
+        <button onclick="runAllTests()" style="margin-bottom: 30px; width: 100%;">▶️ Run All Tests</button>
+
+        <div id="endpoints"></div>
+    </div>
+
+    <script>
+        const BASE_URL = 'https://deeeyavryyjcokwkialq.supabase.co/functions/v1/make-server-b9b02172';
+        
+        const endpoints = [
+            {
+                name: 'Health Check',
+                url: '/health',
+                method: 'GET',
+                requiresAuth: false,
+                description: 'Verifies the edge function is running'
+            },
+            {
+                name: 'Get Listings (Public)',
+                url: '/listings',
+                method: 'GET',
+                requiresAuth: false,
+                description: 'Retrieves all active material listings'
+            },
+            {
+                name: 'Get Environmental Impact',
+                url: '/environmental-impact',
+                method: 'GET',
+                requiresAuth: false,
+                description: 'Gets platform-wide environmental impact data'
+            }
+        ];
+
+        let testResults = {
+            total: 0,
+            passed: 0,
+            failed: 0
+        };
+
+        function updateSummary() {
+            document.getElementById('total-tests').textContent = testResults.total;
+            document.getElementById('passed-tests').textContent = testResults.passed;
+            document.getElementById('failed-tests').textContent = testResults.failed;
+        }
+
+        function createEndpointSection(endpoint, index) {
+            const section = document.createElement('div');
+            section.className = 'endpoint-section';
+            section.innerHTML = `
+                <div class="endpoint-title">
+                    ${index + 1}. ${endpoint.name}
+                    <span class="status-badge" id="status-${index}" style="display: none;"></span>
+                </div>
+                <div class="endpoint-url">${endpoint.method} ${BASE_URL}${endpoint.url}</div>
+                <p style="color: #6b7280; margin-bottom: 15px;">${endpoint.description}</p>
+                ${endpoint.requiresAuth ? '<p style="color: #f59e0b; font-size: 14px;">⚠️ Requires authentication</p>' : ''}
+                <button onclick="testEndpoint(${index})">Test Endpoint</button>
+                <div id="result-${index}"></div>
+            `;
+            return section;
+        }
+
+        function initializeUI() {
+            const container = document.getElementById('endpoints');
+            endpoints.forEach((endpoint, index) => {
+                container.appendChild(createEndpointSection(endpoint, index));
+            });
+        }
+
+        async function testEndpoint(index) {
+            const endpoint = endpoints[index];
+            const resultDiv = document.getElementById(`result-${index}`);
+            const statusBadge = document.getElementById(`status-${index}`);
+            
+            resultDiv.innerHTML = '<div class="result loading">Testing endpoint...</div>';
+            statusBadge.style.display = 'none';
+            
+            try {
+                const startTime = Date.now();
+                const response = await fetch(`${BASE_URL}${endpoint.url}`, {
+                    method: endpoint.method,
+                    headers: endpoint.requiresAuth ? {
+                        'Authorization': 'Bearer YOUR_TOKEN_HERE'
+                    } : {}
+                });
+                const endTime = Date.now();
+                const duration = endTime - startTime;
+                
+                let data;
+                const contentType = response.headers.get('content-type');
+                if (contentType && contentType.includes('application/json')) {
+                    data = await response.json();
+                } else {
+                    data = await response.text();
+                }
+                
+                if (response.ok) {
+                    testResults.passed++;
+                    statusBadge.className = 'status-badge success';
+                    statusBadge.textContent = `✓ ${response.status}`;
+                    statusBadge.style.display = 'inline-block';
+                    
+                    resultDiv.innerHTML = `
+                        <div class="result success">
+                            <strong>✓ Success (${duration}ms)</strong>
+                            
+Status: ${response.status} ${response.statusText}
+
+Response:
+${JSON.stringify(data, null, 2)}
+                        </div>
+                    `;
+                } else {
+                    testResults.failed++;
+                    statusBadge.className = 'status-badge error';
+                    statusBadge.textContent = `✗ ${response.status}`;
+                    statusBadge.style.display = 'inline-block';
+                    
+                    resultDiv.innerHTML = `
+                        <div class="result error">
+                            <strong>✗ Error (${duration}ms)</strong>
+                            
+Status: ${response.status} ${response.statusText}
+
+Response:
+${typeof data === 'object' ? JSON.stringify(data, null, 2) : data}
+
+Troubleshooting:
+${getTroubleshootingTips(response.status)}
+                        </div>
+                    `;
+                }
+                
+                testResults.total++;
+                updateSummary();
+                
+            } catch (error) {
+                testResults.failed++;
+                testResults.total++;
+                
+                statusBadge.className = 'status-badge error';
+                statusBadge.textContent = '✗ Failed';
+                statusBadge.style.display = 'inline-block';
+                
+                resultDiv.innerHTML = `
+                    <div class="result error">
+                        <strong>✗ Network Error</strong>
+                        
+Error: ${error.message}
+
+Possible causes:
+- Edge function not deployed
+- CORS configuration issue
+- Network connectivity problem
+- Invalid endpoint URL
+
+Check the EDGE_FUNCTION_DEPLOYMENT.md guide for detailed troubleshooting steps.
+                    </div>
+                `;
+                
+                updateSummary();
+            }
+        }
+
+        function getTroubleshootingTips(status) {
+            switch (status) {
+                case 403:
+                    return `- Edge function may not be deployed
+- Check Supabase project settings
+- Verify edge functions are enabled
+- Review EDGE_FUNCTION_DEPLOYMENT.md for deployment steps`;
+                case 401:
+                    return `- Authentication required
+- Missing or invalid access token
+- User needs to log in first`;
+                case 404:
+                    return `- Endpoint not found
+- Check endpoint URL for typos
+- Verify route is implemented in server code`;
+                case 500:
+                    return `- Server error
+- Check edge function logs in Supabase dashboard
+- Verify environment variables are set
+- Review server code for runtime errors`;
+                default:
+                    return `- Unexpected error
+- Check browser console for details
+- Review network tab in DevTools`;
+            }
+        }
+
+        async function runAllTests() {
+            // Reset counters
+            testResults = { total: 0, passed: 0, failed: 0 };
+            updateSummary();
+            
+            // Clear previous results
+            endpoints.forEach((_, index) => {
+                const resultDiv = document.getElementById(`result-${index}`);
+                const statusBadge = document.getElementById(`status-${index}`);
+                resultDiv.innerHTML = '';
+                statusBadge.style.display = 'none';
+            });
+            
+            // Run tests sequentially
+            for (let i = 0; i < endpoints.length; i++) {
+                await testEndpoint(i);
+                // Small delay between tests
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
+        }
+
+        // Initialize on page load
+        initializeUI();
+    </script>
+</body>
+</html>

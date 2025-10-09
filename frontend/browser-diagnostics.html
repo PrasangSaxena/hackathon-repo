@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafaiSaathi Server Diagnostics</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #16a34a;
+            margin-bottom: 0.5rem;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 2rem;
+        }
+        .test-result {
+            margin: 1rem 0;
+            padding: 1rem;
+            border-radius: 4px;
+            border-left: 4px solid #ccc;
+        }
+        .test-result.success {
+            background: #d1fae5;
+            border-color: #10b981;
+        }
+        .test-result.failure {
+            background: #fee2e2;
+            border-color: #ef4444;
+        }
+        .test-result.pending {
+            background: #fef3c7;
+            border-color: #f59e0b;
+        }
+        .test-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        .test-detail {
+            font-size: 0.875rem;
+            color: #666;
+            font-family: 'Courier New', monospace;
+        }
+        button {
+            background: #16a34a;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-bottom: 2rem;
+        }
+        button:hover {
+            background: #15803d;
+        }
+        button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+        .loading {
+            display: inline-block;
+            width: 1rem;
+            height: 1rem;
+            border: 2px solid #fff;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 0.5rem;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .summary {
+            background: #f3f4f6;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-top: 2rem;
+        }
+        .summary-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        code {
+            background: #f3f4f6;
+            padding: 0.2rem 0.4rem;
+            border-radius: 3px;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 SafaiSaathi Server Diagnostics</h1>
+        <p class="subtitle">Test your Supabase Edge Function connectivity</p>
+
+        <button id="runTests" onclick="runAllTests()">
+            Run Diagnostics
+            <span id="loadingSpinner" class="loading" style="display: none;"></span>
+        </button>
+
+        <div id="results"></div>
+
+        <div id="summary" class="summary" style="display: none;">
+            <div class="summary-title">Summary</div>
+            <div id="summaryContent"></div>
+        </div>
+    </div>
+
+    <script>
+        const PROJECT_ID = 'deeeyavryyjcokwkialq';
+        const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRlZWV5YXZyeXlqY29rd2tpYWxxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk5MjA5OTAsImV4cCI6MjA3NTQ5Njk5MH0.O7Hak_LAqp1xcDQxZYsZ3958L2zdLtcTbleseEWaHYQ';
+        const BASE_URL = `https://${PROJECT_ID}.supabase.co/functions/v1/make-server-b9b02172`;
+
+        const tests = [
+            {
+                name: 'Health Check',
+                endpoint: '/health',
+                requiresAuth: false,
+                description: 'Verify the edge function is responding'
+            },
+            {
+                name: 'Environmental Impact Stats',
+                endpoint: '/environmental-impact',
+                requiresAuth: false,
+                description: 'Test public statistics endpoint'
+            },
+            {
+                name: 'Listings (Public)',
+                endpoint: '/listings',
+                requiresAuth: false,
+                description: 'Test browsing materials'
+            },
+            {
+                name: 'Notifications (Auth Required)',
+                endpoint: '/notifications',
+                requiresAuth: true,
+                description: 'Test authenticated endpoint (will fail if not logged in)'
+            }
+        ];
+
+        async function runTest(test) {
+            const url = `${BASE_URL}${test.endpoint}`;
+            const headers = {
+                'Authorization': `Bearer ${ANON_KEY}`
+            };
+
+            try {
+                const response = await fetch(url, { headers });
+                const data = await response.json();
+
+                return {
+                    success: response.ok,
+                    status: response.status,
+                    statusText: response.statusText,
+                    data: data,
+                    error: !response.ok ? data.error || 'Unknown error' : null
+                };
+            } catch (error) {
+                return {
+                    success: false,
+                    status: 0,
+                    statusText: 'Network Error',
+                    data: null,
+                    error: error.message
+                };
+            }
+        }
+
+        function createTestResult(test, result) {
+            const div = document.createElement('div');
+            div.className = `test-result ${result.success ? 'success' : 'failure'}`;
+
+            const title = document.createElement('div');
+            title.className = 'test-title';
+            title.textContent = `${result.success ? '✅' : '❌'} ${test.name}`;
+
+            const detail = document.createElement('div');
+            detail.className = 'test-detail';
+
+            if (result.success) {
+                detail.innerHTML = `
+                    <div>Status: ${result.status} ${result.statusText}</div>
+                    <div>Endpoint: <code>${test.endpoint}</code></div>
+                    <div>Response: ${JSON.stringify(result.data).substring(0, 200)}${JSON.stringify(result.data).length > 200 ? '...' : ''}</div>
+                `;
+            } else {
+                detail.innerHTML = `
+                    <div>Status: ${result.status || 'No Response'} ${result.statusText}</div>
+                    <div>Endpoint: <code>${test.endpoint}</code></div>
+                    <div>Error: ${result.error}</div>
+                    ${result.status === 0 ? '<div style="margin-top: 0.5rem; color: #dc2626;">⚠️ Network error - Edge function may not be deployed</div>' : ''}
+                `;
+            }
+
+            div.appendChild(title);
+            div.appendChild(detail);
+            return div;
+        }
+
+        async function runAllTests() {
+            const button = document.getElementById('runTests');
+            const spinner = document.getElementById('loadingSpinner');
+            const resultsDiv = document.getElementById('results');
+            const summaryDiv = document.getElementById('summary');
+            const summaryContent = document.getElementById('summaryContent');
+
+            button.disabled = true;
+            spinner.style.display = 'inline-block';
+            resultsDiv.innerHTML = '';
+            summaryDiv.style.display = 'none';
+
+            const results = [];
+
+            for (const test of tests) {
+                const result = await runTest(test);
+                results.push({ test, result });
+                resultsDiv.appendChild(createTestResult(test, result));
+            }
+
+            button.disabled = false;
+            spinner.style.display = 'none';
+
+            // Generate summary
+            const successCount = results.filter(r => r.result.success).length;
+            const failureCount = results.length - successCount;
+            const networkErrors = results.filter(r => r.result.status === 0).length;
+
+            let summaryHTML = `
+                <div>Total Tests: ${results.length}</div>
+                <div>Passed: ${successCount}</div>
+                <div>Failed: ${failureCount}</div>
+            `;
+
+            if (networkErrors > 0) {
+                summaryHTML += `
+                    <div style="margin-top: 1rem; padding: 1rem; background: #fee2e2; border-radius: 4px;">
+                        <strong>⚠️ Network Errors Detected</strong><br>
+                        ${networkErrors} endpoint(s) could not be reached. This usually means:<br>
+                        <ul style="margin: 0.5rem 0;">
+                            <li>The Edge Function is not deployed</li>
+                            <li>The Edge Function is paused/stopped</li>
+                            <li>Network connectivity issues</li>
+                        </ul>
+                        <strong>Solution:</strong><br>
+                        1. Deploy the edge function: <code>supabase functions deploy server</code><br>
+                        2. Check Supabase Dashboard → Edge Functions → server<br>
+                        3. Ensure the function is not paused
+                    </div>
+                `;
+            } else if (successCount === results.length) {
+                summaryHTML += `
+                    <div style="margin-top: 1rem; padding: 1rem; background: #d1fae5; border-radius: 4px;">
+                        <strong>✅ All Tests Passed!</strong><br>
+                        Your Edge Function is working correctly. If you're still seeing errors in the app, try:<br>
+                        <ul style="margin: 0.5rem 0;">
+                            <li>Hard refresh the application (Ctrl+Shift+R or Cmd+Shift+R)</li>
+                            <li>Clear browser cache</li>
+                            <li>Check browser console for specific errors</li>
+                        </ul>
+                    </div>
+                `;
+            }
+
+            summaryContent.innerHTML = summaryHTML;
+            summaryDiv.style.display = 'block';
+        }
+
+        // Auto-run on load
+        window.addEventListener('load', () => {
+            setTimeout(runAllTests, 500);
+        });
+    </script>
+</body>
+</html>
